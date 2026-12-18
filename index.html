@@ -390,7 +390,7 @@
       position: relative;
       width: 100%;
       min-height: 260px;
-      margin: 0 auto 20px;
+      margin: 0 auto 16px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -442,13 +442,8 @@
       border-right: 2px solid #8a5308;
     }
 
-    .treasure-lid::before {
-      left: 22px;
-    }
-
-    .treasure-lid::after {
-      right: 22px;
-    }
+    .treasure-lid::before { left: 22px; }
+    .treasure-lid::after { right: 22px; }
 
     .treasure-body {
       position: relative;
@@ -598,6 +593,107 @@
       display: block;
     }
 
+    /* アルバム保存ボタン群 */
+    .save-area {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 auto 14px;
+    }
+
+    .btn-save {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: none;
+      border-radius: 999px;
+      box-shadow: 0 4px 0 #0369a1;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .btn-save:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0369a1;
+    }
+
+    .btn-save:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .save-status {
+      min-height: 28px;
+      margin: 0 0 12px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #4b5563;
+    }
+
+    /* フォールバック用モーダル（長押し保存用） */
+    .save-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .save-modal.active {
+      display: flex;
+    }
+
+    .save-modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .save-modal-card img {
+      width: 100%;
+      max-height: 55dvh;
+      object-fit: contain;
+      border-radius: 16px;
+      background: #f8fafc;
+      margin-bottom: 12px;
+      -webkit-touch-callout: default;
+      user-select: auto;
+    }
+
+    .save-modal-tip {
+      margin: 0 0 14px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #1f2937;
+      line-height: 1.5;
+    }
+
+    .btn-close-modal {
+      width: 100%;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 999px;
+      background: #334155;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
     @keyframes chestShake {
       0%, 100% { transform: rotate(0deg) scale(1); }
       20% { transform: rotate(-7deg) scale(1.04); }
@@ -607,21 +703,10 @@
     }
 
     @media (max-width: 480px) {
-      .choice-card {
-        height: 215px;
-      }
-
-      .clear-photo-card {
-        height: 205px;
-      }
-
-      .result-image-wrap {
-        height: 245px;
-      }
-
-      .question-banner {
-        padding: 9px 18px;
-      }
+      .choice-card { height: 215px; }
+      .clear-photo-card { height: 205px; }
+      .result-image-wrap { height: 245px; }
+      .question-banner { padding: 9px 18px; }
     }
   </style>
 </head>
@@ -700,8 +785,20 @@
         </div>
       </div>
 
+      <div id="save-area" class="save-area"></div>
+      <p id="save-status" class="save-status"></p>
+
       <button id="retry-btn" class="btn-primary" type="button">もういちど あそぶ</button>
     </section>
+  </div>
+
+  <!-- 共有シート非対応時の長押し保存モーダル -->
+  <div id="save-modal" class="save-modal" role="dialog" aria-modal="true" aria-label="しゃしんを ほぞん">
+    <div class="save-modal-card">
+      <img id="save-modal-img" src="" alt="" />
+      <p class="save-modal-tip">がぞうを ながおし して<br>「写真に追加」を おしてね</p>
+      <button id="close-modal-btn" class="btn-close-modal" type="button">とじる</button>
+    </div>
   </div>
 
   <script>
@@ -720,7 +817,7 @@
       'dog11.jpg'
     ];
 
-    // 犬以外の画像一覧（全13枚：ファイル名を変更した場合は src を合わせ、label に表示名を指定できます）
+    // 犬以外の画像一覧（全13枚）
     const OTHER_IMAGES = [
       { src: 'オオカミ.jpg', label: 'オオカミ' },
       { src: 'kangaroo.jpg', label: 'カンガルー' },
@@ -793,6 +890,12 @@
     const resultImageWrap = document.getElementById('result-image-wrap');
     const resultImage = document.getElementById('result-image');
     const resultLoading = document.getElementById('result-loading');
+
+    const saveArea = document.getElementById('save-area');
+    const saveStatus = document.getElementById('save-status');
+    const saveModal = document.getElementById('save-modal');
+    const saveModalImg = document.getElementById('save-modal-img');
+    const closeModalBtn = document.getElementById('close-modal-btn');
 
     function updateSoundButtonUI() {
       soundBtn.classList.toggle('is-muted', !isSoundEnabled);
@@ -1078,6 +1181,56 @@
       tryLoad(false);
     }
 
+    async function saveImageToAlbum(filename, btnEl) {
+      const url = toEncodedUrl(filename, true);
+      const fallbackMime = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      btnEl.disabled = true;
+      saveStatus.textContent = 'じゅんびちゅう…';
+
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('fetch failed');
+        const blob = await res.blob();
+        const mime = blob.type && blob.type.startsWith('image/') ? blob.type : fallbackMime;
+        const file = new File([blob], filename, { type: mime });
+
+        if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+          await navigator.share({ files: [file] });
+          saveStatus.textContent = 'きょうゆうシートから「画像を保存」をえらんでね';
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          saveStatus.textContent = '';
+          btnEl.disabled = false;
+          return;
+        }
+      } finally {
+        btnEl.disabled = false;
+      }
+
+      // フォールバック：モーダルで長押し保存
+      saveModalImg.src = toEncodedUrl(filename, false);
+      saveModal.classList.add('active');
+      saveStatus.textContent = '';
+    }
+
+    function renderSaveButtons(filenames) {
+      saveArea.innerHTML = '';
+      saveStatus.textContent = '';
+
+      filenames.forEach((filename, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-save';
+        btn.textContent = filenames.length > 1
+          ? `アルバムにほぞん（${idx + 1}）`
+          : 'アルバムにほぞん';
+        btn.addEventListener('click', () => saveImageToAlbum(filename, btn));
+        saveArea.appendChild(btn);
+      });
+    }
+
     function buildQuestions() {
       const shuffledDogs = shuffle(DOG_IMAGES);
       const shuffledOthers = shuffle(OTHER_IMAGES);
@@ -1120,6 +1273,8 @@
       clearChestTimers();
       stopFireworks();
       setResultBackground('normal');
+      saveArea.innerHTML = '';
+      saveStatus.textContent = '';
 
       questions = buildQuestions();
 
@@ -1223,6 +1378,7 @@
           CLEAR_IMAGES[1],
           [CLEAR_IMAGES[0], NOT_CLEAR_IMAGE]
         );
+        renderSaveButtons(CLEAR_IMAGES);
         playClearSound();
         startFireworks();
         triggerTreasureSequence();
@@ -1235,9 +1391,20 @@
         resultImageWrap.classList.add('active');
         resultHeading.textContent = 'おしい！また ちょうせんしよう';
         attachImageLoader(resultImage, resultImageWrap, resultLoading, NOT_CLEAR_IMAGE, CLEAR_IMAGES);
+        renderSaveButtons([NOT_CLEAR_IMAGE]);
         playNotClearSound();
       }
     }
+
+    closeModalBtn.addEventListener('click', () => {
+      saveModal.classList.remove('active');
+    });
+
+    saveModal.addEventListener('click', (e) => {
+      if (e.target === saveModal) {
+        saveModal.classList.remove('active');
+      }
+    });
 
     soundBtn.addEventListener('click', () => {
       isSoundEnabled = !isSoundEnabled;
