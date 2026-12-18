@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>わんわんは どちらでしょう？</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Yu Gothic", sans-serif;
+      background: linear-gradient(115deg, #e3f4ff 0%, #f8e8ff 42%, #fff8dc 100%);
+      color: #2d3748;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
+      transition: background 0.45s ease;
+    }
+
+    body.bg-clear {
+      background: linear-gradient(120deg, #fffbe0 0%, #ffe8f3 50%, #dff7ff 100%);
+    }
+
+    body.bg-not-clear {
+      background: linear-gradient(180deg, #3b332e 0%, #241f1c 100%);
+    }
+
+    button,
+    span,
+    div,
+    h1,
+    p {
+      font-family: inherit;
+    }
+
+    /* 花火用キャンバス（結果画面クリア時に表示） */
+    #fireworks-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+      display: none;
+    }
+
+    #fireworks-canvas.active {
+      display: block;
+    }
+
+    .app {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 640px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-radius: 32px;
+      box-shadow: 0 14px 36px rgba(95, 115, 155, 0.16);
+      padding: 20px 18px 26px;
+      text-align: center;
+      border: 4px solid #ffffff;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* スタート画面 */
+    .start-card {
+      background: #ffffff;
+      border: 4px solid #ffd54f;
+      border-radius: 28px;
+      padding: 22px 18px 24px;
+      margin: 6px auto 22px;
+      max-width: 480px;
+      box-shadow: 0 10px 24px rgba(245, 190, 50, 0.16);
+    }
+
+    .start-kicker {
+      font-size: clamp(0.95rem, 3.6vw, 1.1rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #f97316;
+      margin: 0 0 6px;
+    }
+
+    h1 {
+      margin: 4px 0 12px;
+      font-size: clamp(1.9rem, 7vw, 2.75rem);
+      font-weight: 900;
+      line-height: 1.24;
+      color: #f97316;
+    }
+
+    #result-heading {
+      color: #ec4899;
+    }
+
+    .sub-text {
+      font-size: clamp(1rem, 4vw, 1.2rem);
+      font-weight: 700;
+      line-height: 1.65;
+      color: #374151;
+      margin: 0;
+    }
+
+    .sub-text strong {
+      font-weight: 900;
+      color: #f97316;
+    }
+
+    .btn-primary {
+      display: inline-block;
+      width: 100%;
+      max-width: 340px;
+      padding: 16px 24px;
+      font-size: clamp(1.25rem, 5vw, 1.5rem);
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(180deg, #ffbe3b 0%, #f59e0b 100%);
+      border: none;
+      border-radius: 999px;
+      box-shadow: 0 6px 0 #d97706;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .btn-primary:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #d97706;
+    }
+
+    /* クイズヘッダー：おと ON/OFF ボタン */
+    .quiz-top-controls {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+    }
+
+    .sound-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 2px solid #ffd54f;
+      background: #fffde7;
+      color: #4b5563;
+      font-size: 0.92rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(215, 175, 40, 0.25);
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    .sound-btn:active {
+      transform: translateY(2px);
+    }
+
+    .sound-btn.is-muted {
+      border-color: #cbd5e1;
+      background: #f1f5f9;
+      color: #64748b;
+      box-shadow: 0 3px 0 rgba(100, 116, 139, 0.18);
+    }
+
+    /* 進捗ピル＆ドットバー */
+    .progress-panel {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 12px 16px 14px;
+      box-shadow: 0 6px 18px rgba(120, 145, 190, 0.12);
+      border: 2px solid #eef4ff;
+      margin-bottom: 16px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .progress-pill {
+      background: #f4f7ff;
+      color: #2563eb;
+      font-weight: 900;
+      font-size: 1.02rem;
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+
+    .score-pill {
+      background: #fff8e1;
+      color: #d97706;
+      font-weight: 900;
+      font-size: 1.02rem;
+      padding: 5px 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .score-num-badge {
+      background: #f59e0b;
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 900;
+      min-width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+    }
+
+    .dots-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .progress-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .progress-dot.done {
+      background: #93c5fd;
+    }
+
+    .progress-dot.current {
+      background: #ec4899;
+      transform: scale(1.22);
+    }
+
+    /* 問題タイトルピル */
+    .question-banner {
+      display: inline-block;
+      background: #fff5fa;
+      border: 3px solid #f9a8d4;
+      color: #db2777;
+      font-size: clamp(1.35rem, 5.4vw, 1.9rem);
+      font-weight: 900;
+      padding: 10px 26px;
+      border-radius: 999px;
+      margin: 2px 0 18px;
+      box-shadow: 0 5px 14px rgba(236, 72, 153, 0.1);
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .choice-card {
+      position: relative;
+      background: #ffffff;
+      border: 5px solid #ffd54f;
+      border-radius: 26px;
+      padding: 6px;
+      cursor: pointer;
+      overflow: hidden;
+      height: 270px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(100, 116, 139, 0.14);
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .choice-card:nth-child(2) {
+      border-color: #7dd3fc;
+    }
+
+    .choice-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .choice-card:active {
+      transform: scale(0.97);
+    }
+
+    .choice-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 25%;
+      border-radius: 20px;
+      display: block;
+    }
+
+    .choice-card.correct {
+      border-color: #22b55b;
+      box-shadow: 0 0 0 5px rgba(34, 181, 91, 0.25);
+    }
+
+    .choice-card.wrong {
+      border-color: #e85d4a;
+      opacity: 0.88;
+    }
+
+    .badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #fff;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .badge.ok {
+      background: #22b55b;
+    }
+
+    .badge.ng {
+      background: #e85d4a;
+    }
+
+    .img-loading-msg {
+      display: none;
+      padding: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #7a5534;
+      line-height: 1.4;
+    }
+
+    .choice-card.is-loading img,
+    .result-image-wrap.is-loading img,
+    .clear-photo-card.is-loading img {
+      display: none;
+    }
+
+    .choice-card.is-loading .img-loading-msg,
+    .result-image-wrap.is-loading .img-loading-msg,
+    .clear-photo-card.is-loading .img-loading-msg {
+      display: block;
+    }
+
+    .feedback {
+      min-height: 46px;
+      margin-top: 16px;
+      font-size: clamp(1.15rem, 4.6vw, 1.4rem);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #2d3748;
+    }
+
+    .result-score {
+      font-size: clamp(1.3rem, 5vw, 1.65rem);
+      font-weight: 900;
+      margin: 8px 0 14px;
+      color: #e66a1e;
+    }
+
+    /* 結果ステージ：宝箱は常に中央配置 */
+    .result-stage {
+      position: relative;
+      width: 100%;
+      min-height: 260px;
+      margin: 0 auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .treasure-box {
+      position: relative;
+      width: 148px;
+      height: 126px;
+      margin: 0 auto;
+      cursor: pointer;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      z-index: 5;
+    }
+
+    .treasure-box.active {
+      display: flex;
+    }
+
+    .treasure-box.shaking {
+      animation: chestShake 0.65s ease-in-out;
+    }
+
+    .treasure-lid {
+      position: relative;
+      width: 148px;
+      height: 44px;
+      background: linear-gradient(180deg, #e86a2c 0%, #c44d14 100%);
+      border: 4px solid #6b3311;
+      border-radius: 20px 20px 8px 8px;
+      transform-origin: bottom center;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 2;
+      box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .treasure-lid::before,
+    .treasure-lid::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      background: #ffd24c;
+      border-left: 2px solid #8a5308;
+      border-right: 2px solid #8a5308;
+    }
+
+    .treasure-lid::before {
+      left: 22px;
+    }
+
+    .treasure-lid::after {
+      right: 22px;
+    }
+
+    .treasure-body {
+      position: relative;
+      width: 140px;
+      height: 82px;
+      background: linear-gradient(180deg, #d85d22 0%, #a83f0e 100%);
+      border: 4px solid #6b3311;
+      border-radius: 6px 6px 18px 18px;
+      margin-top: -4px;
+      z-index: 1;
+    }
+
+    .treasure-body::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 22px;
+      width: 18px;
+      background: #ffd24c;
+      border-left: 2px solid #8a5308;
+      border-right: 2px solid #8a5308;
+    }
+
+    .treasure-body::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 22px;
+      width: 18px;
+      background: #ffd24c;
+      border-left: 2px solid #8a5308;
+      border-right: 2px solid #8a5308;
+    }
+
+    .treasure-lock {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 30px;
+      background: #ffdf6b;
+      border: 3px solid #6b3311;
+      border-radius: 7px;
+      z-index: 3;
+    }
+
+    .treasure-lock::after {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 11px;
+      background: #6b3311;
+      border-radius: 3px;
+    }
+
+    .treasure-box.open .treasure-lid {
+      transform: translateY(-16px) rotate(-32deg);
+    }
+
+    .treasure-box.popped {
+      display: none;
+    }
+
+    /* クリア時：2枚並べて表示するコンテナ */
+    .clear-photos-grid {
+      display: none;
+      width: 100%;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      opacity: 0;
+      transform: scale(0.75) translateY(24px);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .clear-photos-grid.active {
+      display: grid;
+    }
+
+    .clear-photos-grid.reveal {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+      transition: opacity 0.45s ease-out, transform 0.55s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    .clear-photo-card {
+      position: relative;
+      width: 100%;
+      height: 250px;
+      padding: 5px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 4px solid #ffd54f;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 18px rgba(100, 116, 139, 0.14);
+    }
+
+    .clear-photo-card:nth-child(2) {
+      border-color: #7dd3fc;
+    }
+
+    .clear-photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 25%;
+      border-radius: 18px;
+      display: block;
+    }
+
+    /* ノークリア時：1枚表示 */
+    .result-image-wrap {
+      display: none;
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      height: 280px;
+      padding: 5px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 4px solid #cbd5e1;
+      background: #ffffff;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .result-image-wrap.active {
+      display: flex;
+    }
+
+    .result-image-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 25%;
+      border-radius: 18px;
+      display: block;
+    }
+
+    @keyframes chestShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-7deg) scale(1.04); }
+      40% { transform: rotate(7deg) scale(1.06); }
+      60% { transform: rotate(-6deg) scale(1.05); }
+      80% { transform: rotate(5deg) scale(1.03); }
+    }
+
+    @media (max-width: 480px) {
+      .choice-card {
+        height: 215px;
+      }
+
+      .clear-photo-card {
+        height: 205px;
+      }
+
+      .result-image-wrap {
+        height: 245px;
+      }
+
+      .question-banner {
+        padding: 9px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworks-canvas"></canvas>
+
+  <div class="app">
+    <!-- スタート画面 -->
+    <section id="start-screen" class="screen active">
+      <div class="start-card">
+        <p class="start-kicker">どうぶつ しゃしん クイズ</p>
+        <h1>わんわんは<br>どちらでしょう？</h1>
+        <p class="sub-text">
+          ぜんぶで <strong>10もん</strong>！<br>
+          <strong>7もん</strong> いじょうで ゲームクリアだよ！
+        </p>
+      </div>
+      <button id="start-btn" class="btn-primary" type="button">はじめる</button>
+    </section>
+
+    <!-- クイズ画面 -->
+    <section id="quiz-screen" class="screen">
+      <div class="quiz-top-controls">
+        <button id="sound-btn" class="sound-btn" type="button" aria-pressed="false">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">おと ON</span>
+        </button>
+      </div>
+
+      <div class="progress-panel">
+        <div class="status-row">
+          <span id="progress-text" class="progress-pill">1 / 10 もんめ</span>
+          <span class="score-pill">
+            <span>せいかい</span>
+            <span id="score-badge" class="score-num-badge">0</span>
+          </span>
+        </div>
+        <div id="dots-row" class="dots-row" aria-hidden="true"></div>
+      </div>
+
+      <div class="question-banner">わんわんは どちらでしょう？</div>
+      <div id="choices" class="choices"></div>
+      <div id="feedback" class="feedback"></div>
+    </section>
+
+    <!-- 結果画面 -->
+    <section id="result-screen" class="screen">
+      <h1 id="result-heading">すごい！クリア！</h1>
+      <div id="result-score" class="result-score">10もんちゅう 0もん せいかい</div>
+
+      <div class="result-stage">
+        <!-- クリア時の宝箱 -->
+        <div id="treasure-box" class="treasure-box" role="button" tabindex="0" aria-label="たからばこ">
+          <div class="treasure-lid"></div>
+          <div class="treasure-body">
+            <div class="treasure-lock"></div>
+          </div>
+        </div>
+
+        <!-- クリア時：2枚並べて表示 -->
+        <div id="clear-photos-grid" class="clear-photos-grid">
+          <div id="clear-card-1" class="clear-photo-card">
+            <img id="clear-image-1" src="" alt="" />
+            <div id="clear-loading-1" class="img-loading-msg">しゃしんを よみこみちゅう…</div>
+          </div>
+          <div id="clear-card-2" class="clear-photo-card">
+            <img id="clear-image-2" src="" alt="" />
+            <div id="clear-loading-2" class="img-loading-msg">しゃしんを よみこみちゅう…</div>
+          </div>
+        </div>
+
+        <!-- ノークリア時：1枚表示 -->
+        <div id="result-image-wrap" class="result-image-wrap">
+          <img id="result-image" src="" alt="" />
+          <div id="result-loading" class="img-loading-msg">しゃしんを よみこみちゅう…</div>
+        </div>
+      </div>
+
+      <button id="retry-btn" class="btn-primary" type="button">もういちど あそぶ</button>
+    </section>
+  </div>
+
+  <script>
+    // 犬の画像一覧（全11枚）
+    const DOG_IMAGES = [
+      'dog1.jpg',
+      'dog2.jpg',
+      'dog3.jpg',
+      'dog4.jpg',
+      'dog5.jpg',
+      'dog6.jpg',
+      'dog7.jpg',
+      'dog8.jpg',
+      'dog9.jpg',
+      'dog10.jpg',
+      'dog11.jpg'
+    ];
+
+    // 犬以外の画像一覧（全16枚：ファイル名を変更した場合は src を合わせ、label に表示名を指定できます）
+    const OTHER_IMAGES = [
+      { src: 'カンガルー.jpg', label: 'カンガルー' },
+      { src: 'きりん.jpg', label: 'きりん' },
+      { src: 'くま.jpg', label: 'くま' },
+      { src: 'こはる.jpg', label: 'こはる' },
+      { src: 'こはる＆じいじ.jpg', label: 'こはる＆じいじ' },
+      { src: 'しか.jpg', label: 'しか' },
+      { src: 'しまうま.jpg', label: 'しまうま' },
+      { src: 'ぞう.jpg', label: 'ぞう' },
+      { src: 'たつき.jpg', label: 'たつき' },
+      { src: 'たつき＆じいじ.jpg', label: 'たつき＆じいじ' },
+      { src: 'とら.jpg', label: 'とら' },
+      { src: 'ねこ.jpg', label: 'ねこ' },
+      { src: 'ばく.jpg', label: 'ばく' },
+      { src: 'パンダ.jpg', label: 'パンダ' },
+      { src: 'ひろくん.jpg', label: 'ひろくん' },
+      { src: 'ライオン.jpg', label: 'ライオン' }
+    ];
+
+    // クリア画像（7問以上正解で2枚並べて表示）
+    const CLEAR_IMAGES = [
+      'clear1.png',
+      'clear2.png'
+    ];
+
+    // ノークリア画像（6問以下で表示）
+    const NOT_CLEAR_IMAGE = 'notclear.jpg';
+
+    const TOTAL_QUESTIONS = 10;
+    const CLEAR_THRESHOLD = 7;
+
+    let questions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let isLocked = false;
+    let isSoundEnabled = true;
+    let audioCtx = null;
+    let chestTimers = [];
+
+    // 花火アニメーション管理
+    const fireworksCanvas = document.getElementById('fireworks-canvas');
+    const fwCtx = fireworksCanvas.getContext('2d');
+    let fwAnimId = null;
+    let fwSpawnTimer = null;
+    let particles = [];
+    const fireworkColors = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#ff70a6', '#ff9f1c'];
+
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+
+    const startBtn = document.getElementById('start-btn');
+    const retryBtn = document.getElementById('retry-btn');
+    const soundBtn = document.getElementById('sound-btn');
+    const soundIcon = document.getElementById('sound-icon');
+    const soundLabel = document.getElementById('sound-label');
+    const progressText = document.getElementById('progress-text');
+    const scoreBadge = document.getElementById('score-badge');
+    const dotsRow = document.getElementById('dots-row');
+    const choicesEl = document.getElementById('choices');
+    const feedbackEl = document.getElementById('feedback');
+
+    const resultHeading = document.getElementById('result-heading');
+    const resultScore = document.getElementById('result-score');
+    const treasureBox = document.getElementById('treasure-box');
+    const clearPhotosGrid = document.getElementById('clear-photos-grid');
+    const clearCard1 = document.getElementById('clear-card-1');
+    const clearCard2 = document.getElementById('clear-card-2');
+    const clearImage1 = document.getElementById('clear-image-1');
+    const clearImage2 = document.getElementById('clear-image-2');
+    const clearLoading1 = document.getElementById('clear-loading-1');
+    const clearLoading2 = document.getElementById('clear-loading-2');
+    const resultImageWrap = document.getElementById('result-image-wrap');
+    const resultImage = document.getElementById('result-image');
+    const resultLoading = document.getElementById('result-loading');
+
+    function updateSoundButtonUI() {
+      soundBtn.classList.toggle('is-muted', !isSoundEnabled);
+      soundBtn.setAttribute('aria-pressed', String(!isSoundEnabled));
+      soundIcon.textContent = isSoundEnabled ? '🔊' : '🔇';
+      soundLabel.textContent = isSoundEnabled ? 'おと ON' : 'おと OFF';
+    }
+
+    function setResultBackground(mode) {
+      document.body.classList.remove('bg-clear', 'bg-not-clear');
+      if (mode === 'clear') {
+        document.body.classList.add('bg-clear');
+      } else if (mode === 'not-clear') {
+        document.body.classList.add('bg-not-clear');
+      }
+    }
+
+    function toEncodedUrl(filename, bustCache = false) {
+      const normalized = filename.normalize('NFC');
+      const encoded = encodeURIComponent(normalized).replace(/%2F/g, '/');
+      return bustCache ? `${encoded}?v=${Date.now()}_${Math.random().toString(36).slice(2, 6)}` : encoded;
+    }
+
+    function getAudioContext() {
+      if (!isSoundEnabled) return null;
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, delay = 0, type = 'sine', gainValue = 0.14) {
+      if (!isSoundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const startTime = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.exponentialRampToValueAtTime(gainValue, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.14, 0, 'triangle', 0.16);
+      playTone(659.25, 0.14, 0.12, 'triangle', 0.16);
+      playTone(783.99, 0.24, 0.24, 'triangle', 0.18);
+    }
+
+    function playWrongSound() {
+      playTone(330, 0.16, 0, 'sine', 0.13);
+      playTone(261.63, 0.22, 0.14, 'sine', 0.13);
+    }
+
+    function playClearSound() {
+      playTone(523.25, 0.14, 0, 'triangle', 0.16);
+      playTone(659.25, 0.14, 0.13, 'triangle', 0.16);
+      playTone(783.99, 0.14, 0.26, 'triangle', 0.16);
+      playTone(1046.5, 0.35, 0.39, 'triangle', 0.18);
+    }
+
+    function playChestOpenSound() {
+      playTone(587.33, 0.11, 0, 'triangle', 0.15);
+      playTone(880.0, 0.14, 0.09, 'triangle', 0.16);
+      playTone(1174.66, 0.28, 0.18, 'triangle', 0.18);
+    }
+
+    function playNotClearSound() {
+      playTone(392.0, 0.18, 0, 'sine', 0.12);
+      playTone(349.23, 0.18, 0.18, 'sine', 0.12);
+      playTone(293.66, 0.28, 0.36, 'sine', 0.12);
+    }
+
+    function renderDots() {
+      dotsRow.innerHTML = '';
+      for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'progress-dot';
+        if (i < currentIndex) {
+          dot.classList.add('done');
+        } else if (i === currentIndex) {
+          dot.classList.add('current');
+        }
+        dotsRow.appendChild(dot);
+      }
+    }
+
+    function resizeFireworksCanvas() {
+      fireworksCanvas.width = window.innerWidth;
+      fireworksCanvas.height = window.innerHeight;
+    }
+
+    function spawnFireworkBurst(x, y) {
+      const color = fireworkColors[Math.floor(Math.random() * fireworkColors.length)];
+      const count = 26;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+        const speed = 2.2 + Math.random() * 4.2;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: 3 + Math.random() * 3.5,
+          color,
+          alpha: 1,
+          decay: 0.016 + Math.random() * 0.012
+        });
+      }
+    }
+
+    function updateFireworks() {
+      fwCtx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        fwCtx.save();
+        fwCtx.globalAlpha = Math.max(0, p.alpha);
+        fwCtx.beginPath();
+        fwCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        fwCtx.fillStyle = p.color;
+        fwCtx.fill();
+        fwCtx.restore();
+      }
+
+      fwAnimId = requestAnimationFrame(updateFireworks);
+    }
+
+    function startFireworks() {
+      stopFireworks();
+      resizeFireworksCanvas();
+      fireworksCanvas.classList.add('active');
+      particles = [];
+
+      spawnFireworkBurst(
+        fireworksCanvas.width * (0.25 + Math.random() * 0.5),
+        fireworksCanvas.height * (0.18 + Math.random() * 0.25)
+      );
+
+      fwSpawnTimer = setInterval(() => {
+        spawnFireworkBurst(
+          fireworksCanvas.width * (0.15 + Math.random() * 0.7),
+          fireworksCanvas.height * (0.14 + Math.random() * 0.35)
+        );
+      }, 650);
+
+      updateFireworks();
+    }
+
+    function stopFireworks() {
+      fireworksCanvas.classList.remove('active');
+      if (fwSpawnTimer) {
+        clearInterval(fwSpawnTimer);
+        fwSpawnTimer = null;
+      }
+      if (fwAnimId) {
+        cancelAnimationFrame(fwAnimId);
+        fwAnimId = null;
+      }
+      particles = [];
+      fwCtx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+    }
+
+    function clearChestTimers() {
+      chestTimers.forEach((id) => clearTimeout(id));
+      chestTimers = [];
+    }
+
+    function triggerTreasureSequence() {
+      clearChestTimers();
+
+      clearPhotosGrid.classList.remove('active', 'reveal');
+      treasureBox.classList.add('active');
+      treasureBox.classList.remove('open', 'popped', 'shaking');
+
+      chestTimers.push(setTimeout(() => {
+        treasureBox.classList.add('shaking');
+      }, 150));
+
+      chestTimers.push(setTimeout(() => {
+        treasureBox.classList.remove('shaking');
+        treasureBox.classList.add('open');
+        playChestOpenSound();
+      }, 820));
+
+      chestTimers.push(setTimeout(() => {
+        treasureBox.classList.add('popped');
+        clearPhotosGrid.classList.add('active');
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            clearPhotosGrid.classList.add('reveal');
+          });
+        });
+      }, 1220));
+    }
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function preloadImages(filenames) {
+      filenames.forEach((name) => {
+        const pre = new Image();
+        pre.src = toEncodedUrl(name, false);
+      });
+    }
+
+    function attachImageLoader(imgEl, containerEl, loadingEl, filename, fallbackPool = []) {
+      let retries = 0;
+      const maxRetries = 10;
+      let currentCandidate = filename;
+      const triedFallbacks = new Set([filename]);
+
+      containerEl.classList.add('is-loading');
+      loadingEl.textContent = 'しゃしんを よみこみちゅう…';
+
+      const tryLoad = (useCacheBust) => {
+        imgEl.src = toEncodedUrl(currentCandidate, useCacheBust);
+      };
+
+      imgEl.onload = () => {
+        containerEl.classList.remove('is-loading');
+      };
+
+      imgEl.onerror = () => {
+        containerEl.classList.add('is-loading');
+        if (retries < maxRetries) {
+          retries += 1;
+          const waitMs = Math.min(200 * retries, 1500);
+          setTimeout(() => {
+            tryLoad(true);
+          }, waitMs);
+        } else {
+          const nextFallback = fallbackPool.find((item) => !triedFallbacks.has(item));
+          if (nextFallback) {
+            triedFallbacks.add(nextFallback);
+            currentCandidate = nextFallback;
+            retries = 0;
+            tryLoad(false);
+          } else {
+            retries = 0;
+            currentCandidate = filename;
+            setTimeout(() => {
+              tryLoad(true);
+            }, 800);
+          }
+        }
+      };
+
+      tryLoad(false);
+    }
+
+    function buildQuestions() {
+      const shuffledDogs = shuffle(DOG_IMAGES);
+      const shuffledOthers = shuffle(OTHER_IMAGES);
+      const otherFallbackSrcs = OTHER_IMAGES.map((item) => item.src);
+
+      const list = [];
+      for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+        const dogSrc = shuffledDogs[i % shuffledDogs.length];
+        const otherItem = shuffledOthers[i % shuffledOthers.length];
+
+        const options = shuffle([
+          {
+            src: dogSrc,
+            label: 'わんわん',
+            isDog: true,
+            fallbackPool: DOG_IMAGES
+          },
+          {
+            src: otherItem.src,
+            label: otherItem.label,
+            isDog: false,
+            fallbackPool: otherFallbackSrcs
+          }
+        ]);
+
+        list.push({ options });
+      }
+      return list;
+    }
+
+    function showScreen(targetScreen) {
+      [startScreen, quizScreen, resultScreen].forEach((s) => {
+        s.classList.remove('active');
+      });
+      targetScreen.classList.add('active');
+    }
+
+    function startGame() {
+      getAudioContext();
+      clearChestTimers();
+      stopFireworks();
+      setResultBackground('normal');
+
+      questions = buildQuestions();
+
+      const toPreload = [
+        ...questions.flatMap((q) => q.options.map((o) => o.src)),
+        ...CLEAR_IMAGES,
+        NOT_CLEAR_IMAGE
+      ];
+      preloadImages([...new Set(toPreload)]);
+
+      currentIndex = 0;
+      score = 0;
+      isLocked = false;
+      scoreBadge.textContent = '0';
+      updateSoundButtonUI();
+      showScreen(quizScreen);
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      isLocked = false;
+      feedbackEl.textContent = '';
+      choicesEl.innerHTML = '';
+
+      const q = questions[currentIndex];
+      progressText.textContent = `${currentIndex + 1} / ${TOTAL_QUESTIONS} もんめ`;
+      renderDots();
+
+      q.options.forEach((opt) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'choice-card';
+
+        const img = document.createElement('img');
+        img.alt = '';
+
+        const loadingEl = document.createElement('div');
+        loadingEl.className = 'img-loading-msg';
+
+        card.appendChild(img);
+        card.appendChild(loadingEl);
+        attachImageLoader(img, card, loadingEl, opt.src, opt.fallbackPool);
+
+        card.addEventListener('click', () => handleSelect(card, opt));
+        choicesEl.appendChild(card);
+      });
+    }
+
+    function handleSelect(card, opt) {
+      if (isLocked) return;
+      isLocked = true;
+
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (opt.isDog ? 'ok' : 'ng');
+
+      if (opt.isDog) {
+        score += 1;
+        scoreBadge.textContent = String(score);
+        card.classList.add('correct');
+        badge.textContent = '〇';
+        card.appendChild(badge);
+        feedbackEl.textContent = 'せいかい！わんわんだね！';
+        playCorrectSound();
+      } else {
+        card.classList.add('wrong');
+        badge.textContent = '×';
+        card.appendChild(badge);
+        feedbackEl.textContent = `これは ${opt.label} だよ`;
+        playWrongSound();
+      }
+
+      setTimeout(() => {
+        currentIndex += 1;
+        if (currentIndex < TOTAL_QUESTIONS) {
+          renderQuestion();
+        } else {
+          showResult();
+        }
+      }, 1250);
+    }
+
+    function showResult() {
+      showScreen(resultScreen);
+      resultScore.textContent = `${TOTAL_QUESTIONS}もんちゅう ${score}もん せいかい`;
+
+      if (score >= CLEAR_THRESHOLD) {
+        setResultBackground('clear');
+        resultHeading.textContent = 'おめでとう！クリア！';
+        resultImageWrap.classList.remove('active');
+        attachImageLoader(
+          clearImage1,
+          clearCard1,
+          clearLoading1,
+          CLEAR_IMAGES[0],
+          [CLEAR_IMAGES[1], NOT_CLEAR_IMAGE]
+        );
+        attachImageLoader(
+          clearImage2,
+          clearCard2,
+          clearLoading2,
+          CLEAR_IMAGES[1],
+          [CLEAR_IMAGES[0], NOT_CLEAR_IMAGE]
+        );
+        playClearSound();
+        startFireworks();
+        triggerTreasureSequence();
+      } else {
+        setResultBackground('not-clear');
+        clearChestTimers();
+        stopFireworks();
+        treasureBox.classList.remove('active', 'open', 'popped', 'shaking');
+        clearPhotosGrid.classList.remove('active', 'reveal');
+        resultImageWrap.classList.add('active');
+        resultHeading.textContent = 'おしい！また ちょうせんしよう';
+        attachImageLoader(resultImage, resultImageWrap, resultLoading, NOT_CLEAR_IMAGE, CLEAR_IMAGES);
+        playNotClearSound();
+      }
+    }
+
+    soundBtn.addEventListener('click', () => {
+      isSoundEnabled = !isSoundEnabled;
+      updateSoundButtonUI();
+      if (isSoundEnabled) {
+        getAudioContext();
+        playTone(659.25, 0.12, 0, 'triangle', 0.14);
+      }
+    });
+
+    treasureBox.addEventListener('click', () => {
+      if (!treasureBox.classList.contains('active')) return;
+      triggerTreasureSequence();
+    });
+
+    window.addEventListener('resize', () => {
+      if (fireworksCanvas.classList.contains('active')) {
+        resizeFireworksCanvas();
+      }
+    });
+
+    updateSoundButtonUI();
+    startBtn.addEventListener('click', startGame);
+    retryBtn.addEventListener('click', startGame);
+  </script>
+</body>
+</html>
