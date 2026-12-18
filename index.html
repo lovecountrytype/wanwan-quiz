@@ -599,7 +599,7 @@
       flex-wrap: wrap;
       justify-content: center;
       gap: 10px;
-      margin: 0 auto 14px;
+      margin: 0 auto 10px;
     }
 
     .btn-save {
@@ -607,7 +607,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 12px 18px;
+      padding: 12px 22px;
       font-size: 1rem;
       font-weight: 900;
       color: #ffffff;
@@ -630,7 +630,7 @@
     }
 
     .save-status {
-      min-height: 28px;
+      min-height: 26px;
       margin: 0 0 12px;
       font-size: 0.96rem;
       font-weight: 700;
@@ -663,13 +663,23 @@
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
     }
 
-    .save-modal-card img {
+    .save-modal-images {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .save-modal-images.two-cols {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .save-modal-images img {
       width: 100%;
-      max-height: 55dvh;
+      max-height: 45dvh;
       object-fit: contain;
       border-radius: 16px;
       background: #f8fafc;
-      margin-bottom: 12px;
       -webkit-touch-callout: default;
       user-select: auto;
     }
@@ -795,7 +805,7 @@
   <!-- 共有シート非対応時の長押し保存モーダル -->
   <div id="save-modal" class="save-modal" role="dialog" aria-modal="true" aria-label="しゃしんを ほぞん">
     <div class="save-modal-card">
-      <img id="save-modal-img" src="" alt="" />
+      <div id="save-modal-images" class="save-modal-images"></div>
       <p class="save-modal-tip">がぞうを ながおし して<br>「写真に追加」を おしてね</p>
       <button id="close-modal-btn" class="btn-close-modal" type="button">とじる</button>
     </div>
@@ -894,7 +904,7 @@
     const saveArea = document.getElementById('save-area');
     const saveStatus = document.getElementById('save-status');
     const saveModal = document.getElementById('save-modal');
-    const saveModalImg = document.getElementById('save-modal-img');
+    const saveModalImages = document.getElementById('save-modal-images');
     const closeModalBtn = document.getElementById('close-modal-btn');
 
     function updateSoundButtonUI() {
@@ -1181,54 +1191,64 @@
       tryLoad(false);
     }
 
-    async function saveImageToAlbum(filename, btnEl) {
+    async function fetchAsFile(filename) {
       const url = toEncodedUrl(filename, true);
       const fallbackMime = filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('fetch failed');
+      const blob = await res.blob();
+      const mime = blob.type && blob.type.startsWith('image/') ? blob.type : fallbackMime;
+      return new File([blob], filename, { type: mime });
+    }
+
+    function openSaveModal(filenames) {
+      saveModalImages.innerHTML = '';
+      saveModalImages.classList.toggle('two-cols', filenames.length > 1);
+      filenames.forEach((filename) => {
+        const img = document.createElement('img');
+        img.src = toEncodedUrl(filename, false);
+        img.alt = filename;
+        saveModalImages.appendChild(img);
+      });
+      saveModal.classList.add('active');
+      saveStatus.textContent = '';
+    }
+
+    async function saveImagesToAlbum(filenames, btnEl) {
       btnEl.disabled = true;
       saveStatus.textContent = 'じゅんびちゅう…';
 
       try {
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) throw new Error('fetch failed');
-        const blob = await res.blob();
-        const mime = blob.type && blob.type.startsWith('image/') ? blob.type : fallbackMime;
-        const file = new File([blob], filename, { type: mime });
-
-        if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-          await navigator.share({ files: [file] });
-          saveStatus.textContent = 'きょうゆうシートから「画像を保存」をえらんでね';
+        const files = await Promise.all(filenames.map(fetchAsFile));
+        if (navigator.share && (!navigator.canShare || navigator.canShare({ files }))) {
+          await navigator.share({ files });
+          saveStatus.textContent = filenames.length > 1
+            ? 'きょうゆうシートから「2枚の画像を保存」をえらんでね'
+            : 'きょうゆうシートから「画像を保存」をえらんでね';
           return;
         }
       } catch (err) {
         if (err && err.name === 'AbortError') {
           saveStatus.textContent = '';
-          btnEl.disabled = false;
           return;
         }
       } finally {
         btnEl.disabled = false;
       }
 
-      // フォールバック：モーダルで長押し保存
-      saveModalImg.src = toEncodedUrl(filename, false);
-      saveModal.classList.add('active');
-      saveStatus.textContent = '';
+      openSaveModal(filenames);
     }
 
-    function renderSaveButtons(filenames) {
+    function renderSaveButtons(filenames, isClear) {
       saveArea.innerHTML = '';
       saveStatus.textContent = '';
 
-      filenames.forEach((filename, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn-save';
-        btn.textContent = filenames.length > 1
-          ? `アルバムにほぞん（${idx + 1}）`
-          : 'アルバムにほぞん';
-        btn.addEventListener('click', () => saveImageToAlbum(filename, btn));
-        saveArea.appendChild(btn);
-      });
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-save';
+      btn.textContent = isClear ? 'アルバムにほぞん（2まい）' : 'アルバムにほぞん';
+      btn.addEventListener('click', () => saveImagesToAlbum(filenames, btn));
+      saveArea.appendChild(btn);
     }
 
     function buildQuestions() {
@@ -1378,7 +1398,7 @@
           CLEAR_IMAGES[1],
           [CLEAR_IMAGES[0], NOT_CLEAR_IMAGE]
         );
-        renderSaveButtons(CLEAR_IMAGES);
+        renderSaveButtons(CLEAR_IMAGES, true);
         playClearSound();
         startFireworks();
         triggerTreasureSequence();
@@ -1391,7 +1411,7 @@
         resultImageWrap.classList.add('active');
         resultHeading.textContent = 'おしい！また ちょうせんしよう';
         attachImageLoader(resultImage, resultImageWrap, resultLoading, NOT_CLEAR_IMAGE, CLEAR_IMAGES);
-        renderSaveButtons([NOT_CLEAR_IMAGE]);
+        renderSaveButtons([NOT_CLEAR_IMAGE], false);
         playNotClearSound();
       }
     }
