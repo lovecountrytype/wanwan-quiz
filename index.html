@@ -599,7 +599,7 @@
       flex-wrap: wrap;
       justify-content: center;
       gap: 10px;
-      margin: 0 auto 10px;
+      margin: 0 auto 14px;
     }
 
     .btn-save {
@@ -627,14 +627,6 @@
     .btn-save:disabled {
       opacity: 0.65;
       cursor: wait;
-    }
-
-    .save-status {
-      min-height: 26px;
-      margin: 0 0 12px;
-      font-size: 0.96rem;
-      font-weight: 700;
-      color: #4b5563;
     }
 
     /* フォールバック用モーダル（長押し保存用） */
@@ -796,7 +788,6 @@
       </div>
 
       <div id="save-area" class="save-area"></div>
-      <p id="save-status" class="save-status"></p>
 
       <button id="retry-btn" class="btn-primary" type="button">もういちど あそぶ</button>
     </section>
@@ -902,7 +893,6 @@
     const resultLoading = document.getElementById('result-loading');
 
     const saveArea = document.getElementById('save-area');
-    const saveStatus = document.getElementById('save-status');
     const saveModal = document.getElementById('save-modal');
     const saveModalImages = document.getElementById('save-modal-images');
     const closeModalBtn = document.getElementById('close-modal-btn');
@@ -1211,25 +1201,19 @@
         saveModalImages.appendChild(img);
       });
       saveModal.classList.add('active');
-      saveStatus.textContent = '';
     }
 
     async function saveImagesToAlbum(filenames, btnEl) {
       btnEl.disabled = true;
-      saveStatus.textContent = 'じゅんびちゅう…';
 
       try {
         const files = await Promise.all(filenames.map(fetchAsFile));
         if (navigator.share && (!navigator.canShare || navigator.canShare({ files }))) {
           await navigator.share({ files });
-          saveStatus.textContent = filenames.length > 1
-            ? 'きょうゆうシートから「2枚の画像を保存」をえらんでね'
-            : 'きょうゆうシートから「画像を保存」をえらんでね';
           return;
         }
       } catch (err) {
         if (err && err.name === 'AbortError') {
-          saveStatus.textContent = '';
           return;
         }
       } finally {
@@ -1241,7 +1225,6 @@
 
     function renderSaveButtons(filenames, isClear) {
       saveArea.innerHTML = '';
-      saveStatus.textContent = '';
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1294,7 +1277,6 @@
       stopFireworks();
       setResultBackground('normal');
       saveArea.innerHTML = '';
-      saveStatus.textContent = '';
 
       questions = buildQuestions();
 
